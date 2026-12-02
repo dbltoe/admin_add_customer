@@ -1,6 +1,6 @@
 # Admin Add Customer
 
-Version 1.2.7 · Zen Cart 2.0.0 through 3.0.0 · PHP 8.0 through 8.5 · GPL v2 · by My Zen Cart Host (dbltoe)
+Version 1.2.7 · Zen Cart 2.0.0 through 3.0.0 · PHP 8.0 through 8.5 · GPL v2 · by myZenCartZone.com (dbltoe)
 
 Add customers from the admin, one-by-one or by CSV bulk upload, with just a name and an e-mail address. Each new customer is emailed an activation link and fills in their own address after logging in.
 
@@ -106,11 +106,18 @@ In your admin, go to *Tools->Install Plugins*, uninstall "Admin Add Customer", t
 
 Questions and problem reports go to the Zen Cart forum support thread (https://www.zen-cart.com/threads/207238), which is also linked from the plugin's Plugin Manager panel. Source, issues and releases are on GitHub (https://github.com/dbltoe/admin_add_customer).
 
+## Donations
+
+This plugin is free. If it has saved you time or money, a donation is always welcome.
+
+- Donate to JEANDRET, who maintains this plugin: https://myzencartzone.com/index.php?main_page=page&id=215
+- Donate to Zen Cart, the free, open-source software this plugin runs on: https://www.zen-cart.com/donate
+
 ## Changelog
 
 See `CHANGELOG.md`. Version 1.2.7 refuses an over-long entry with a clear message instead of letting the database cut it short. Version 1.2.6 replaces readme.html with this guide, opened from the ReadMe button in Plugin Manager.
 
 ## License
 
-Admin Add Customer is free software under the GNU General Public License, version 2 (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html); the full text is in `LICENSE`. Copyright © 2026 My Zen Cart Host (dbltoe).
+Admin Add Customer is free software under the GNU General Public License, version 2 (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html); the full text is in `LICENSE`. Copyright © 2026 myZenCartZone.com (dbltoe).
 
