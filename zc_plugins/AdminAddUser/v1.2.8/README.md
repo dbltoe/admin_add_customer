@@ -117,7 +117,7 @@ This plugin is free. If it has saved you time or money, a donation is always wel
 
 ## Changelog
 
-See `CHANGELOG.md`. Version 1.2.8 tells a customer who signs in before activating why they can't buy, with a button that sends a new activation link. Version 1.2.7 refuses an over-long entry with a clear message instead of letting the database cut it short. Version 1.2.6 replaces readme.html with this guide, opened from the ReadMe button in Plugin Manager.
+See `CHANGELOG.md`. Version 1.2.8 puts the activation link in the HTML version of the welcome e-mail, where it was missing, and tells a customer who signs in before activating why they can't buy, with a button that sends a new activation link. Version 1.2.7 refuses an over-long entry with a clear message instead of letting the database cut it short. Version 1.2.6 replaces readme.html with this guide, opened from the ReadMe button in Plugin Manager.
 
 ## License
 

@@ -6,6 +6,16 @@ v1.2.8
 
 Released 2026-12-17.
 
+- BUGFIX: The HTML version of the welcome e-mail had no activation link. On a
+  store using Zen Cart's own welcome e-mail template, a customer whose mail
+  program showed the HTML version saw the greeting and the password, but not
+  the link, the line saying the account was not yet active, or the summary of
+  what was assigned to them. The text version had all of it. The HTML version
+  now shows the summary and the activation link above the sign-in details, the
+  same as the text version. If you added $EMAIL_ACTIVATION_HEADER,
+  $EMAIL_ACTIVATION_LINK, $EMAIL_SUMMARY_HEADER or $EMAIL_SUMMARY_LINES to
+  your own welcome template, they are now empty and can be removed; the lines
+  appear in the message itself.
 - A customer who signs in before activating is now told why they can't buy.
   Every account this plugin creates is pending until the customer opens the
   activation link in the welcome e-mail. One who signed in with the e-mailed
@@ -36,8 +46,8 @@ Released 2026-12-17.
   corrected the next time it happens.
 - All three e-mails this plugin sends (the welcome e-mail, the store's copy of
   it, and the new-link e-mail) now have Preview Email definitions, so a store
-  running Preview Email can see them under Tools > Preview Email. The welcome
-  e-mail itself is unchanged, word for word.
+  running Preview Email can see them under Tools > Preview Email. The text
+  version of the welcome e-mail is unchanged, word for word.
 - Nothing changes in how accounts are approved: an account stays pending until
   an activation link is opened. There are no new settings and no changes to
   the database tables.

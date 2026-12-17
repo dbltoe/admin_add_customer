@@ -882,14 +882,24 @@ class addCustomers extends base
             $html_msg['COUPON_DESCRIPTION'] = (!empty($coupon_description) ? '<strong>' . $coupon_description . '</strong>' : '');
         }
 
+        // -----
+        // HTML version. Zen Cart's own welcome template (email/email_template_welcome.html)
+        // prints the greeting, the welcome line, the coupon and gift-certificate blocks and
+        // $EMAIL_MESSAGE_HTML, and nothing else this plugin sets. Through v1.2.7 the summary
+        // and the activation link went into tokens of their own ($EMAIL_SUMMARY_HEADER,
+        // $EMAIL_SUMMARY_LINES, $EMAIL_ACTIVATION_HEADER, $EMAIL_ACTIVATION_LINK) that the
+        // stock template has no place for, so a customer reading the HTML version got a
+        // password and no way to activate. Both now lead the message block, in the order the
+        // text version has them, and the four tokens are sent empty, so a store that added
+        // them to its own template shows the lines once (in the message), not twice.
+        //
+        $message_lead_html = '';
         if (!empty($summary_lines)) {
             $email_text .= "\n\n" . EMAIL_SUMMARY_HEADER . "\n" . implode("\n", $summary_lines) . "\n" . EMAIL_SEPARATOR;
-            $html_msg['EMAIL_SUMMARY_HEADER'] = EMAIL_SUMMARY_HEADER;
-            $html_msg['EMAIL_SUMMARY_LINES'] = nl2br(implode("\n", $summary_lines));
-        } else {
-            $html_msg['EMAIL_SUMMARY_HEADER'] = '';
-            $html_msg['EMAIL_SUMMARY_LINES'] = '';
+            $message_lead_html .= '<strong>' . EMAIL_SUMMARY_HEADER . '</strong><br>' . nl2br(implode("\n", $summary_lines)) . '<br><br>';
         }
+        $html_msg['EMAIL_SUMMARY_HEADER'] = '';
+        $html_msg['EMAIL_SUMMARY_LINES'] = '';
 
         if ($parts['gift'] !== null) {
             $gv_coupon_code = $parts['gift']['code'];
@@ -918,15 +928,16 @@ class addCustomers extends base
 
         $activation_link = $parts['activation_link'];
         $email_text .= "\n\n" . EMAIL_ACTIVATION_HEADER . "\n" . $activation_link . "\n" . EMAIL_SEPARATOR;
-        $html_msg['EMAIL_ACTIVATION_HEADER'] = EMAIL_ACTIVATION_HEADER;
-        $html_msg['EMAIL_ACTIVATION_LINK'] = '<a href="' . $activation_link . '">' . $activation_link . '</a>';
+        $message_lead_html .= '<strong>' . EMAIL_ACTIVATION_HEADER . '</strong><br><a href="' . $activation_link . '">' . $activation_link . '</a><br><br>';
+        $html_msg['EMAIL_ACTIVATION_HEADER'] = '';
+        $html_msg['EMAIL_ACTIVATION_LINK'] = '';
 
         // -----
         // Add in regular email welcome text.
         //
         $email_text .= "\n\n" . EMAIL_TEXT_1 . (($customers_password !== false) ? sprintf(EMAIL_TEXT_2, $customers_password) : '') . EMAIL_TEXT_3 . EMAIL_CONTACT . EMAIL_GV_CLOSURE;
 
-        $html_msg['EMAIL_MESSAGE_HTML'] = str_replace('\n', '', EMAIL_TEXT_1 . (($customers_password !== false) ? sprintf(EMAIL_TEXT_2, $customers_password) : '') . EMAIL_TEXT_3);
+        $html_msg['EMAIL_MESSAGE_HTML'] = $message_lead_html . str_replace('\n', '', EMAIL_TEXT_1 . (($customers_password !== false) ? sprintf(EMAIL_TEXT_2, $customers_password) : '') . EMAIL_TEXT_3);
         $html_msg['EMAIL_CONTACT_OWNER'] = str_replace('\n', '', EMAIL_CONTACT);
         $html_msg['EMAIL_CLOSURE'] = nl2br(EMAIL_GV_CLOSURE);
 
