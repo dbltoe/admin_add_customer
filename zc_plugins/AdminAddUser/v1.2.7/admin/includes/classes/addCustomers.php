@@ -466,9 +466,14 @@ class addCustomers extends base
             return false;
         }
 
+        // -----
+        // activation_required (Zen Cart v2.2.0+) is cleared along with the pending status,
+        // as the catalog-side class does: core's login page sends any customer who still
+        // carries the flag to the customers_authorization page, approved or not.
+        //
         $db->Execute(
             "UPDATE " . TABLE_CUSTOMERS . "
-                SET customers_authorization = " . self::AUTH_OK . "
+                SET customers_authorization = " . self::AUTH_OK . ($this->accountActivationColumnsExist() ? ", activation_required = 0" : '') . "
               WHERE customers_id = " . $customers_id . "
               LIMIT 1"
         );

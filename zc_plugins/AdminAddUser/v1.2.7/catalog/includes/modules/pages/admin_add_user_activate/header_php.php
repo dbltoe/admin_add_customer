@@ -5,7 +5,7 @@
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license  https://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU General Public License v2.0
- * @version $Id: header_php.php 2026-10-29 dbltoe $
+ * @version $Id: header_php.php 2026-12-17 dbltoe $
  */
 // -----
 // Catalog-side landing page for the activation link emailed by
@@ -31,7 +31,22 @@
 // __DIR__-relative path instead, which is correct regardless of any include_path/DIR_WS_*
 // behavior.
 //
-require __DIR__ . '/../../../classes/addCustomersActivation.php';
+// The pending-notice observer (classes/observers/auto.aac_pending_notice.php) loads the same
+// class earlier in the request for a signed-in pending customer, hence the guard.
+//
+if (!class_exists('addCustomersActivation', false)) {
+    require __DIR__ . '/../../../classes/addCustomersActivation.php';
+}
+
+// -----
+// "Email Me a New Link" posts to this page, and the pending-notice observer answers it before
+// this file is reached. A post that still arrives here came from someone the observer did not
+// recognize as a pending customer (signed out since, or activated in another tab), so there is
+// nothing to send and no token to judge: My Account, which asks a signed-out visitor to sign in.
+//
+if (($_POST['action'] ?? '') === 'aac_resend') {
+    zen_redirect(zen_href_link(FILENAME_ACCOUNT, '', 'SSL'));
+}
 
 // -----
 // Same underlying issue as the require above: Zen Cart's catalog-side page-specific language
