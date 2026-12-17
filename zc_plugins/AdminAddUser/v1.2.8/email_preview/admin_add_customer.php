@@ -7,12 +7,17 @@
  * same method the plugin sends it with; only the values are samples, so what
  * the store owner previews is the real e-mail:
  *
- *   aac_welcome               addCustomers::composeWelcomeEmail()
- *   aac_welcome_store_copy    addCustomers::composeWelcomeStoreCopy()
- *   aac_new_activation_link   addCustomersActivation::composeNewLinkEmail()
+ *   admin_add_user_welcome              addCustomers::composeWelcomeEmail()
+ *   admin_add_user_welcome_store_copy   addCustomers::composeWelcomeStoreCopy()
+ *   admin_add_user_new_link             addCustomersActivation::composeNewLinkEmail()
  *
  * Every zen_mail() call in the plugin is marked "Preview Email: <key>", and a
  * harness checks that each key is defined here and each definition is sent.
+ *
+ * admin_add_user_welcome is deliberately the key Preview Email's own bundled
+ * definition for this plugin uses (it rebuilt the welcome e-mail by hand
+ * before the plugin could describe itself). A plugin's definition replaces a
+ * bundled one with the same key, so the store sees one entry: the real e-mail.
  *
  * @package  Admin Add Customer
  * @license  https://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU General Public License v2.0
@@ -137,10 +142,10 @@ if (!function_exists('aac_preview_welcome')) {
 
 return [
     [
-        'key' => 'aac_welcome',
+        'key' => 'admin_add_user_welcome',
         'group' => 'Admin Add Customer',
         'sort' => 10,
-        'label' => 'Welcome and Activation',
+        'label' => 'Welcome With Activation Link',
         'describe' => 'Sent to every customer added from Customers > Add Customer(s), and again from Resend the Activation E-Mail: the greeting, what was assigned to them, the activation link and their password.',
         'module' => 'welcome',
         'page_base' => 'add_customers',
@@ -161,10 +166,10 @@ return [
         },
     ],
     [
-        'key' => 'aac_welcome_store_copy',
+        'key' => 'admin_add_user_welcome_store_copy',
         'group' => 'Admin Add Customer',
         'sort' => 15,
-        'label' => 'Welcome and Activation, Store Copy',
+        'label' => 'Welcome With Activation Link, Store Copy',
         'describe' => 'Sent to the Send Copy of Create Account E-Mails To address when that setting is on: the same e-mail with the password masked and the office-use details added to the text.',
         'module' => 'welcome_extra',
         'page_base' => 'add_customers',
@@ -186,7 +191,7 @@ return [
         },
     ],
     [
-        'key' => 'aac_new_activation_link',
+        'key' => 'admin_add_user_new_link',
         'group' => 'Admin Add Customer',
         'sort' => 20,
         'label' => 'New Activation Link',

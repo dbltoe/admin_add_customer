@@ -269,7 +269,7 @@ class addCustomersActivation extends base
             zen_href_link(FILENAME_ADMIN_ADD_USER_ACTIVATE, 'token=' . $token, 'SSL', false),
             self::LINK_HOURS
         );
-        // Preview Email: aac_new_activation_link
+        // Preview Email: admin_add_user_new_link
         zen_mail(
             $name,
             $account['customers_email_address'],

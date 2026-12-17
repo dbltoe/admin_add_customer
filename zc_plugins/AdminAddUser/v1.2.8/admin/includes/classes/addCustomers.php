@@ -801,13 +801,13 @@ class addCustomers extends base
         ]);
 
         // send welcome email
-        // Preview Email: aac_welcome
+        // Preview Email: admin_add_user_welcome
         zen_mail($name, $customers_email_address, $mail['subject'], $mail['text'], STORE_NAME, EMAIL_FROM, $mail['block'], 'welcome');
 
         // send additional emails
         if (SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO_STATUS === '1' && SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO !== '') {
             $copy = self::composeWelcomeStoreCopy($mail, $customers_password, self::welcomeStoreCopyExtraInfo($name, $customers_email_address));
-            // Preview Email: aac_welcome_store_copy
+            // Preview Email: admin_add_user_welcome_store_copy
             zen_mail('', SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO, $copy['subject'], $copy['text'], STORE_NAME, EMAIL_FROM, $copy['block'], 'welcome_extra');
         }
     }
