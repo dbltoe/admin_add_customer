@@ -19,13 +19,25 @@ Released 2026-12-17.
   link, and the earlier link stops working. The password isn't changed. For
   five minutes after a link has been sent, the notice says so and the button
   is left off, so it can't be pressed over and over.
+- A customer who signs in before activating is now asked for their address the
+  same way an activated customer is, with "Your account has no address on
+  file. Please add your address to continue." Until now their first page was
+  Zen Cart's "Sorry, but we no longer accept billing or shipping addresses in
+  """. An account that is pending under the store's own approval rules is left
+  to Zen Cart, as before.
+- The message for an activation link that has expired or has already been used
+  now says how to get a new one: sign in with the password from the welcome
+  e-mail and choose E-Mail Me a New Link, or contact the store. It used to say
+  only to contact the store.
 - BUGFIX: On Zen Cart 2.2 and later, a customer who had activated was sent to
   My Account every time they signed in, instead of to the page they were
   heading for (checkout, for example). Activating now clears the Zen Cart flag
   that caused it, and an account activated with an earlier version is
   corrected the next time it happens.
-- The new e-mail has a Preview Email definition, so a store running Preview
-  Email can see it under Tools > Preview Email.
+- All three e-mails this plugin sends (the welcome e-mail, the store's copy of
+  it, and the new-link e-mail) now have Preview Email definitions, so a store
+  running Preview Email can see them under Tools > Preview Email. The welcome
+  e-mail itself is unchanged, word for word.
 - Nothing changes in how accounts are approved: an account stays pending until
   an activation link is opened. There are no new settings and no changes to
   the database tables.

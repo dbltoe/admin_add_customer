@@ -24,6 +24,10 @@
  * A customer who already has a real address while the primary still points
  * at the placeholder is repaired at sign-in, with no redirect.
  *
+ * An account that has not opened its activation link yet is gated the same
+ * way since v1.2.8 (it used to be left to core's message); an account pending
+ * under the store's own approval rules is still left to core.
+ *
  * Social Contact Footer ships the same gate (same session key, same placeholder
  * shape), so a store running both behaves the same; whichever observer runs
  * first does the work and the other finds nothing left to do.
@@ -52,8 +56,15 @@ class zcObserverAacAddressGate extends base
 
     public function updateNotifyLoginSuccess($class, $eventID, $param1 = null)
     {
-        // An account still awaiting approval goes where core sends it.
         if (!empty($_SESSION['customers_authorization'])) {
+            // An account awaiting the store's own approval goes where core sends it. One of
+            // this plugin's own accounts that has not opened its activation link yet (v1.2.8)
+            // is gated like any other, so its first page is "add your address" and not core's
+            // "we no longer accept ... addresses" - but it is not sent on to the page it was
+            // heading for afterwards, since that may be one a pending account can't use.
+            if ($this->isOwnPendingAccount()) {
+                $this->gate(null);
+            }
             return;
         }
 
@@ -62,6 +73,29 @@ class zcObserverAacAddressGate extends base
             $return = (string)$_SESSION['navigation']->snapshot['page'];
         }
         $this->gate($return);
+    }
+
+    /**
+     * Is the signed-in customer an account this plugin created that is still
+     * waiting for its activation link to be opened? That is the pending
+     * authorization the plugin sets (3, may browse but not buy) together with
+     * a row in the plugin's own token table; the row goes when the link is used.
+     */
+    protected function isOwnPendingAccount()
+    {
+        global $db;
+
+        $customer_id = $this->customerId();
+        if ($customer_id === 0 || (int)$_SESSION['customers_authorization'] !== 3 || !defined('TABLE_ADMIN_ADD_USER_TOKENS')) {
+            return false;
+        }
+        $result = $db->Execute(
+            "SELECT token_id
+               FROM " . TABLE_ADMIN_ADD_USER_TOKENS . "
+              WHERE customers_id = " . $customer_id . "
+              LIMIT 1"
+        );
+        return !$result->EOF;
     }
 
     public function updateNotifyModuleAddressBookAddedAddressBookRecord($class, $eventID, $param1 = null)

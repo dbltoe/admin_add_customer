@@ -5,10 +5,14 @@
  * @copyright Copyright 2003-2026 Zen Cart Development Team
  * @copyright Portions Copyright 2003 osCommerce
  * @license  https://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU General Public License v2.0
- * @version $Id: lang.admin_add_user_activate.php 2026-07-26 05:30:22Z dbltoe $
+ * @version $Id: lang.admin_add_user_activate.php 2026-12-17 dbltoe $
  */
 $define = [
-    'TEXT_INVALID_TOKEN' => 'This activation link is invalid, has expired, or has already been used. If you still need to activate your account, please contact us so we can send a new link.',
+    // -----
+    // The button named here is AAC_PENDING_BUTTON in extra_definitions/lang.aac_pending_notice.php;
+    // keep the two worded alike.
+    //
+    'TEXT_INVALID_TOKEN' => 'This activation link is invalid, has expired, or has already been used. If your account still needs activating, sign in with the password from your welcome email and choose E-Mail Me a New Link, or contact us.',
 
     'TEXT_ACTIVATION_SUCCESS' => 'Your account is now active! Please log in using the password that was emailed to you.',
 

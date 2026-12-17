@@ -702,42 +702,12 @@ class addCustomers extends base
         $name = $customers_firstname . ' ' . $customers_lastname;
 
         // -----
-        // Accounts this plugin creates start with no gender (the customer sets it later), so
-        // a blank gender gets the neutral greeting. Treating everything that isn't 'm' as
-        // 'f' greeted every new customer as "Dear Ms." until they set it themselves.
-        //
-        if (ACCOUNT_GENDER === 'true' && $customers_gender === 'm') {
-            $email_text = sprintf(EMAIL_GREET_MR, $customers_lastname);
-        } elseif (ACCOUNT_GENDER === 'true' && $customers_gender === 'f') {
-            $email_text = sprintf(EMAIL_GREET_MS, $customers_lastname);
-        } else {
-            $email_text = sprintf(EMAIL_GREET_NONE, $customers_firstname);
-        }
-
-        // -----
-        // Optional store-supplied header banner (HTML version only) - see email/README.txt.
-        // Prepended onto EMAIL_GREETING rather than its own template token, since core's own
-        // "welcome" HTML email template isn't something this plugin can add a new placeholder
-        // to without editing a core file.
-        //
-        $headerImageUrl = $this->getHeaderImageUrl();
-        $headerImageHtml = ($headerImageUrl !== '') ? '<img src="' . $headerImageUrl . '" width="550" style="max-width:100%;height:auto;display:block;" alt="' . STORE_NAME . '" />' : '';
-
-        $html_msg['EMAIL_GREETING'] = $headerImageHtml . str_replace('\n', '', $email_text);
-        $html_msg['EMAIL_FIRST_NAME'] = $customers_firstname;
-        $html_msg['EMAIL_LAST_NAME']  = $customers_lastname;
-
-        // initial welcome
-        $email_text .=  EMAIL_WELCOME;
-        $html_msg['EMAIL_WELCOME'] = str_replace('\n', '', EMAIL_WELCOME);
-
-        // -----
-        // Summary of what was assigned to this customer: pricing group, wholesale level, and
-        // an admin-selected coupon (if any). One-time-vs-continuing use is whatever the
+        // What was assigned to this customer: pricing group, wholesale level, and an
+        // admin-selected coupon (if any). One-time-vs-continuing use is whatever the
         // referenced coupon's own settings already say - this plugin doesn't track that
         // separately.
         //
-        $summary_lines = [];
+        $group_label = '';
         if ($customers_group_pricing > 0) {
             $group_lookup = $db->Execute(
                 "SELECT group_name, group_percentage
@@ -747,14 +717,11 @@ class addCustomers extends base
             );
             if (!$group_lookup->EOF) {
                 $group_label = sprintf(EMAIL_GROUP_DISCOUNT_LABEL, $group_lookup->fields['group_name'], (int)$group_lookup->fields['group_percentage']);
-                $summary_lines[] = sprintf(EMAIL_SUMMARY_GROUP, $group_label);
             }
-        }
-        if ($customers_whole > 0) {
-            $summary_lines[] = EMAIL_SUMMARY_WHOLESALE;
         }
 
         $coupon_id = (int)$coupon_id;
+        $assigned_coupon = null;
         if ($coupon_id > 0) {
             $coupon = $db->Execute(
                 "SELECT c.coupon_code, c.coupon_type, cd.coupon_description
@@ -778,24 +745,14 @@ class addCustomers extends base
                      VALUES
                         ('" . $coupon_id . "', '0', 'Admin', '" . $customers_email_address . "', now())"
                 );
-
-                $coupon_description = $coupon->fields['coupon_description'];
-                $summary_lines[] = sprintf(EMAIL_SUMMARY_COUPON, $coupon->fields['coupon_code']) .
-                    (!empty($coupon_description) ? ' - ' . $coupon_description : '');
-                $html_msg['COUPON_CODE'] = $coupon->fields['coupon_code'];
-                $html_msg['COUPON_DESCRIPTION'] = (!empty($coupon_description) ? '<strong>' . $coupon_description . '</strong>' : '');
+                $assigned_coupon = [
+                    'code' => $coupon->fields['coupon_code'],
+                    'description' => $coupon->fields['coupon_description'],
+                ];
             }
         }
 
-        if (!empty($summary_lines)) {
-            $email_text .= "\n\n" . EMAIL_SUMMARY_HEADER . "\n" . implode("\n", $summary_lines) . "\n" . EMAIL_SEPARATOR;
-            $html_msg['EMAIL_SUMMARY_HEADER'] = EMAIL_SUMMARY_HEADER;
-            $html_msg['EMAIL_SUMMARY_LINES'] = nl2br(implode("\n", $summary_lines));
-        } else {
-            $html_msg['EMAIL_SUMMARY_HEADER'] = '';
-            $html_msg['EMAIL_SUMMARY_LINES'] = '';
-        }
-
+        $gift = null;
         if (NEW_SIGNUP_GIFT_VOUCHER_AMOUNT > 0) {
             // -----
             // Not zen_create_coupon_code() (core's own deprecated-since-v2.0.0 wrapper) or a
@@ -819,18 +776,137 @@ class addCustomers extends base
                  VALUES
                     ($insert_id , '0', 'Admin', '" . $customers_email_address . "', now())"
             );
+            $gift = [
+                'code' => $gv_coupon_code,
+                'worth' => $currencies->format(NEW_SIGNUP_GIFT_VOUCHER_AMOUNT),
+                'url' => zen_catalog_href_link(FILENAME_GV_REDEEM, 'gv_no=' . $gv_coupon_code, 'NONSSL', false),
+            ];
+        }
+
+        $mail = self::composeWelcomeEmail([
+            'gender' => $customers_gender,
+            'firstname' => $customers_firstname,
+            'lastname' => $customers_lastname,
+            'header_image_url' => $this->getHeaderImageUrl(),
+            'group_label' => $group_label,
+            'wholesale' => ($customers_whole > 0),
+            'coupon' => $assigned_coupon,
+            'gift' => $gift,
+            // -----
+            // The activation link - this is the only way the customer's account moves out of
+            // AUTH_NO_PURCHASE and becomes usable, so it's always included.
+            //
+            'activation_link' => zen_catalog_href_link(FILENAME_ADMIN_ADD_USER_ACTIVATE, 'token=' . $token, 'SSL'),
+            'password' => $customers_password,
+        ]);
+
+        // send welcome email
+        // Preview Email: aac_welcome
+        zen_mail($name, $customers_email_address, $mail['subject'], $mail['text'], STORE_NAME, EMAIL_FROM, $mail['block'], 'welcome');
+
+        // send additional emails
+        if (SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO_STATUS === '1' && SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO !== '') {
+            $copy = self::composeWelcomeStoreCopy($mail, $customers_password, self::welcomeStoreCopyExtraInfo($name, $customers_email_address));
+            // Preview Email: aac_welcome_store_copy
+            zen_mail('', SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO, $copy['subject'], $copy['text'], STORE_NAME, EMAIL_FROM, $copy['block'], 'welcome_extra');
+        }
+    }
+
+    // -----
+    // The welcome/activation e-mail, built from values alone: no database, no session, no
+    // instance. sendWelcomeEmail() looks everything up and sends exactly what this returns,
+    // and the Preview Email definition (email_preview/admin_add_customer.php) calls it with
+    // sample values, so the preview is the e-mail.
+    //
+    // $parts: gender ('m', 'f' or ''), firstname, lastname, header_image_url ('' for none),
+    // group_label ('' for none), wholesale (bool), coupon (null, or code + description),
+    // gift (null, or the new-signup gift certificate's code, worth and url), activation_link,
+    // and password (the plain-text password, or false to leave it out - a resend that didn't
+    // reset it).
+    //
+    // Returns ['subject', 'text', 'block']; 'block' is the HTML template's array.
+    //
+    public static function composeWelcomeEmail(array $parts)
+    {
+        $customers_firstname = $parts['firstname'];
+        $customers_lastname = $parts['lastname'];
+        $customers_password = $parts['password'];
+
+        // -----
+        // Accounts this plugin creates start with no gender (the customer sets it later), so
+        // a blank gender gets the neutral greeting. Treating everything that isn't 'm' as
+        // 'f' greeted every new customer as "Dear Ms." until they set it themselves.
+        //
+        if (ACCOUNT_GENDER === 'true' && $parts['gender'] === 'm') {
+            $email_text = sprintf(EMAIL_GREET_MR, $customers_lastname);
+        } elseif (ACCOUNT_GENDER === 'true' && $parts['gender'] === 'f') {
+            $email_text = sprintf(EMAIL_GREET_MS, $customers_lastname);
+        } else {
+            $email_text = sprintf(EMAIL_GREET_NONE, $customers_firstname);
+        }
+
+        // -----
+        // Optional store-supplied header banner (HTML version only) - see email/README.txt.
+        // Prepended onto EMAIL_GREETING rather than its own template token, since core's own
+        // "welcome" HTML email template isn't something this plugin can add a new placeholder
+        // to without editing a core file.
+        //
+        $headerImageUrl = $parts['header_image_url'];
+        $headerImageHtml = ($headerImageUrl !== '') ? '<img src="' . $headerImageUrl . '" width="550" style="max-width:100%;height:auto;display:block;" alt="' . STORE_NAME . '" />' : '';
+
+        $html_msg = [];
+        $html_msg['EMAIL_GREETING'] = $headerImageHtml . str_replace('\n', '', $email_text);
+        $html_msg['EMAIL_FIRST_NAME'] = $customers_firstname;
+        $html_msg['EMAIL_LAST_NAME']  = $customers_lastname;
+
+        // initial welcome
+        $email_text .=  EMAIL_WELCOME;
+        $html_msg['EMAIL_WELCOME'] = str_replace('\n', '', EMAIL_WELCOME);
+
+        // -----
+        // Summary of what was assigned to this customer: pricing group, wholesale level, and
+        // an admin-selected coupon (if any).
+        //
+        $summary_lines = [];
+        if ($parts['group_label'] !== '') {
+            $summary_lines[] = sprintf(EMAIL_SUMMARY_GROUP, $parts['group_label']);
+        }
+        if ($parts['wholesale']) {
+            $summary_lines[] = EMAIL_SUMMARY_WHOLESALE;
+        }
+        if ($parts['coupon'] !== null) {
+            $coupon_description = $parts['coupon']['description'];
+            $summary_lines[] = sprintf(EMAIL_SUMMARY_COUPON, $parts['coupon']['code']) .
+                (!empty($coupon_description) ? ' - ' . $coupon_description : '');
+            $html_msg['COUPON_CODE'] = $parts['coupon']['code'];
+            $html_msg['COUPON_DESCRIPTION'] = (!empty($coupon_description) ? '<strong>' . $coupon_description . '</strong>' : '');
+        }
+
+        if (!empty($summary_lines)) {
+            $email_text .= "\n\n" . EMAIL_SUMMARY_HEADER . "\n" . implode("\n", $summary_lines) . "\n" . EMAIL_SEPARATOR;
+            $html_msg['EMAIL_SUMMARY_HEADER'] = EMAIL_SUMMARY_HEADER;
+            $html_msg['EMAIL_SUMMARY_LINES'] = nl2br(implode("\n", $summary_lines));
+        } else {
+            $html_msg['EMAIL_SUMMARY_HEADER'] = '';
+            $html_msg['EMAIL_SUMMARY_LINES'] = '';
+        }
+
+        if ($parts['gift'] !== null) {
+            $gv_coupon_code = $parts['gift']['code'];
+            $gv_worth = $parts['gift']['worth'];
+            $gv_url = $parts['gift']['url'];
 
             // if on, add in GV explanation
-            $email_text .= "\n\n" . sprintf(EMAIL_GV_INCENTIVE_HEADER, $currencies->format(NEW_SIGNUP_GIFT_VOUCHER_AMOUNT)) .
+            $email_text .= "\n\n" . sprintf(EMAIL_GV_INCENTIVE_HEADER, $gv_worth) .
             sprintf(EMAIL_GV_REDEEM, $gv_coupon_code) .
                 EMAIL_GV_LINK .
-                zen_catalog_href_link(FILENAME_GV_REDEEM, 'gv_no=' . $gv_coupon_code, 'NONSSL', false) . "\n\n" .
+                $gv_url . "\n\n" .
                 EMAIL_GV_LINK_OTHER .
                 EMAIL_SEPARATOR;
-            $html_msg['GV_WORTH'] = str_replace('\n', '', sprintf(EMAIL_GV_INCENTIVE_HEADER, $currencies->format(NEW_SIGNUP_GIFT_VOUCHER_AMOUNT)) );
+            $html_msg['GV_WORTH'] = str_replace('\n', '', sprintf(EMAIL_GV_INCENTIVE_HEADER, $gv_worth) );
             $html_msg['GV_REDEEM'] = str_replace('\n', '', str_replace('\n\n', '<br>', sprintf(EMAIL_GV_REDEEM, '<strong>' . $gv_coupon_code . '</strong>')));
             $html_msg['GV_CODE_NUM'] = $gv_coupon_code;
-            $html_msg['GV_CODE_URL'] = str_replace('\n', '', EMAIL_GV_LINK . '<a href="' . zen_catalog_href_link(FILENAME_GV_REDEEM, 'gv_no=' . $gv_coupon_code, 'NONSSL', false) . '">' . TEXT_GV_NAME . ': ' . $gv_coupon_code . '</a>');
+            $html_msg['GV_CODE_URL'] = str_replace('\n', '', EMAIL_GV_LINK . '<a href="' . $gv_url . '">' . TEXT_GV_NAME . ': ' . $gv_coupon_code . '</a>');
             $html_msg['GV_LINK_OTHER'] = EMAIL_GV_LINK_OTHER;
         } else {
             $html_msg['GV_WORTH'] = '';
@@ -840,11 +916,7 @@ class addCustomers extends base
             $html_msg['GV_LINK_OTHER'] = '';
         }
 
-        // -----
-        // The activation link - this is the only way the customer's account moves out of
-        // AUTH_NO_PURCHASE and becomes usable, so it's always included.
-        //
-        $activation_link = zen_catalog_href_link(FILENAME_ADMIN_ADD_USER_ACTIVATE, 'token=' . $token, 'SSL');
+        $activation_link = $parts['activation_link'];
         $email_text .= "\n\n" . EMAIL_ACTIVATION_HEADER . "\n" . $activation_link . "\n" . EMAIL_SEPARATOR;
         $html_msg['EMAIL_ACTIVATION_HEADER'] = EMAIL_ACTIVATION_HEADER;
         $html_msg['EMAIL_ACTIVATION_LINK'] = '<a href="' . $activation_link . '">' . $activation_link . '</a>';
@@ -862,32 +934,49 @@ class addCustomers extends base
         $email_text .= "\n\n" . sprintf(EMAIL_DISCLAIMER_NEW_CUSTOMER, STORE_OWNER_EMAIL_ADDRESS). "\n\n";
         $html_msg['EMAIL_DISCLAIMER'] = sprintf(EMAIL_DISCLAIMER_NEW_CUSTOMER, '<a href="mailto:' . STORE_OWNER_EMAIL_ADDRESS . '">'. STORE_OWNER_EMAIL_ADDRESS .' </a>');
 
-        // send welcome email
-        zen_mail($name, $customers_email_address, EMAIL_SUBJECT, $email_text, STORE_NAME, EMAIL_FROM, $html_msg, 'welcome');
+        return ['subject' => EMAIL_SUBJECT, 'text' => $email_text, 'block' => $html_msg];
+    }
 
-        // send additional emails
-        if (SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO_STATUS === '1' && SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO !== '') {
-            // -----
-            // Core's email_collect_extra_info() reads $_SESSION['customers_ip_address'], which
-            // only a storefront session has; in the admin it logged two "Undefined array key"
-            // warnings per account. Supply the admin's own address for the call, then put the
-            // session back exactly as it was.
-            //
-            $aacIpWasSet = array_key_exists('customers_ip_address', $_SESSION);
-            if (!$aacIpWasSet) {
-                $_SESSION['customers_ip_address'] = (string)($_SERVER['REMOTE_ADDR'] ?? '');
-            }
-            $extra_info = email_collect_extra_info($name, $customers_email_address, $customers_firstname . ' ' . $customers_lastname , $customers_email_address);
-            if (!$aacIpWasSet) {
-                unset($_SESSION['customers_ip_address']);
-            }
-            $admin_html_msg['EXTRA_INFO'] = $extra_info['HTML'];
-            if ($customers_password !== false) {
-                $email_text = str_replace($customers_password, 'xxxx', $email_text);
-                $html_msg['EMAIL_MESSAGE_HTML'] = str_replace($customers_password, 'xxxx', $html_msg['EMAIL_MESSAGE_HTML']);
-            }
-            zen_mail('', SEND_EXTRA_CREATE_ACCOUNT_EMAILS_TO, '[ACCOUNT CREATED BY ADMINISTRATOR]' . ' ' . EMAIL_SUBJECT, $email_text . $extra_info['TEXT'], STORE_NAME, EMAIL_FROM, $html_msg, 'welcome_extra');
+    // -----
+    // The store's own copy of the welcome e-mail (Send Copy of Create Account E-Mails To):
+    // the customer's e-mail with the password masked and core's office-use footer added to
+    // the text. $mail is what composeWelcomeEmail() returned; $extra_info is what core's
+    // email_collect_extra_info() returned. Built from values alone, like the e-mail itself.
+    //
+    public static function composeWelcomeStoreCopy(array $mail, $customers_password, array $extra_info)
+    {
+        $email_text = $mail['text'];
+        $html_msg = $mail['block'];
+        if ($customers_password !== false) {
+            $email_text = str_replace($customers_password, 'xxxx', $email_text);
+            $html_msg['EMAIL_MESSAGE_HTML'] = str_replace($customers_password, 'xxxx', $html_msg['EMAIL_MESSAGE_HTML']);
         }
+
+        return [
+            'subject' => '[ACCOUNT CREATED BY ADMINISTRATOR]' . ' ' . $mail['subject'],
+            'text' => $email_text . $extra_info['TEXT'],
+            'block' => $html_msg,
+        ];
+    }
+
+    // -----
+    // Core's office-use footer for the store copy. Core's email_collect_extra_info() reads
+    // $_SESSION['customers_ip_address'], which only a storefront session has; in the admin it
+    // logged two "Undefined array key" warnings per account. Supply the admin's own address
+    // for the call, then put the session back exactly as it was.
+    //
+    public static function welcomeStoreCopyExtraInfo($name, $customers_email_address)
+    {
+        $aacIpWasSet = array_key_exists('customers_ip_address', $_SESSION);
+        if (!$aacIpWasSet) {
+            $_SESSION['customers_ip_address'] = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        }
+        $extra_info = email_collect_extra_info($name, $customers_email_address, $name, $customers_email_address);
+        if (!$aacIpWasSet) {
+            unset($_SESSION['customers_ip_address']);
+        }
+
+        return $extra_info;
     }
 
     public function validateCustomer($info)
