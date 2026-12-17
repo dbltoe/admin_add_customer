@@ -222,7 +222,7 @@ class addCustomersActivation extends base
     }
 
     // -----
-    // The storefront's "Email Me a New Link": gives a pending account a fresh token in place
+    // The storefront's "E-Mail Me a New Link": gives a pending account a fresh token in place
     // of the one it had (the assigned coupon stays with the row) and mails the new link. The
     // password is not touched. Returns 'sent', 'wait' when a link went out within the last
     // RESEND_WAIT_MINUTES, or 'none' when the customer is not a pending account of this

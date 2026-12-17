@@ -52,7 +52,7 @@ return [
         'group' => 'Admin Add Customer',
         'sort' => 20,
         'label' => 'New Activation Link',
-        'describe' => 'Sent when a customer added from the admin signs in before activating their account and presses Email Me a New Link. It carries a fresh activation link and replaces the earlier one; the password is not changed.',
+        'describe' => 'Sent when a customer added from the admin signs in before activating their account and presses E-Mail Me a New Link. It carries a fresh activation link and replaces the earlier one; the password is not changed.',
         'module' => 'default',
         'page_base' => 'admin_add_user_activate',
         'build' => static function (array $def): array {

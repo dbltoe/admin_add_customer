@@ -39,7 +39,7 @@ if (!class_exists('addCustomersActivation', false)) {
 }
 
 // -----
-// "Email Me a New Link" posts to this page, and the pending-notice observer answers it before
+// "E-Mail Me a New Link" posts to this page, and the pending-notice observer answers it before
 // this file is reached. A post that still arrives here came from someone the observer did not
 // recognize as a pending customer (signed out since, or activated in another tab), so there is
 // nothing to send and no token to judge: My Account, which asks a signed-out visitor to sign in.

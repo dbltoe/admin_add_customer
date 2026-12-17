@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.2.8
+
+Released 2026-12-17.
+
+- **A customer who signs in before activating is now told why they can't buy.** Every account this plugin creates is pending until the customer opens the activation link in the welcome e-mail. One who signed in with the e-mailed password instead could browse but not buy, and nothing said why: Zen Cart showed APPROVAL PENDING in place of Add to Cart and, on Zen Cart 2.2 and later, the page behind it led to My Account with no message. Now a notice at the top of every page says "Your account isn't active yet. To activate it, please open the link in the welcome email we sent to" followed by their address.
+- **The notice has an E-Mail Me a New Link button.** It sends a fresh activation link, and the earlier link stops working. The password isn't changed. For five minutes after a link has been sent, the notice says so and the button is left off, so it can't be pressed over and over.
+- BUGFIX: On Zen Cart 2.2 and later, a customer who had activated was sent to My Account every time they signed in, instead of to the page they were heading for (checkout, for example). Activating now clears the Zen Cart flag that caused it, and an account activated with an earlier version is corrected the next time it happens.
+- The new e-mail has a Preview Email definition, so a store running Preview Email can see it under Tools > Preview Email.
+- Nothing changes in how accounts are approved: an account stays pending until an activation link is opened. There are no new settings and no changes to the database tables.
+
+Upgrading: put the v1.2.8 folder beside the old one and click **Upgrade** in Plugin Manager. Your customers and settings are untouched.
+
 ## v1.2.7
 
 Released 2026-11-18.

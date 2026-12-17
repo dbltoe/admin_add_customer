@@ -141,7 +141,7 @@ class zcObserverAacPendingNotice extends base
     }
 
     /**
-     * The "Email Me a New Link" button: a POST form, since asking for an
+     * The "E-Mail Me a New Link" button: a POST form, since asking for an
      * e-mail is not something a link (or a browser fetching links ahead of
      * time) should be able to do. zen_draw_form() adds the securityToken.
      *
