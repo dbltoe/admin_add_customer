@@ -932,12 +932,31 @@ class addCustomers extends base
                 $gv_url . "\n\n" .
                 EMAIL_GV_LINK_OTHER .
                 EMAIL_SEPARATOR;
-            $html_msg['GV_WORTH'] = str_replace('\n', '', sprintf(EMAIL_GV_INCENTIVE_HEADER, $gv_worth) );
-            $html_msg['GV_REDEEM'] = str_replace('\n', '', str_replace('\n\n', '<br>', sprintf(EMAIL_GV_REDEEM, '<strong>' . $gv_coupon_code . '</strong>')));
+
+            // -----
+            // HTML version. Zen Cart's welcome template prints one gift-certificate token,
+            // $GV_BLOCK, and core fills it only when it's handed both GV_ANNOUNCE and
+            // GV_REDEEM. Through v1.2.9 the amount went out as GV_WORTH and the link and the
+            // closing line as GV_CODE_URL and GV_LINK_OTHER, none of which the template has a
+            // place for, and GV_ANNOUNCE wasn't sent at all. A customer reading the HTML
+            // version was given a gift certificate and never told its amount, its code or
+            // where to redeem it. The amount now goes out as GV_ANNOUNCE too, and the code,
+            // the link and the closing line are all in GV_REDEEM, in the order and with the
+            // breaks the text version has. GV_CODE_URL and GV_LINK_OTHER are sent empty, so
+            // a store that added them to its own template shows those lines once, not twice.
+            //
+            $gv_announce_html = trim(sprintf(EMAIL_GV_INCENTIVE_HEADER, $gv_worth));
+            $gv_redeem_html = rtrim(sprintf(EMAIL_GV_REDEEM, '<strong>' . $gv_coupon_code . '</strong>')) . ' ' . trim(EMAIL_GV_LINK);
+            $html_msg['GV_ANNOUNCE'] = $gv_announce_html;
+            $html_msg['GV_WORTH'] = $gv_announce_html;
+            $html_msg['GV_REDEEM'] = self::welcomeHtmlBreaks($gv_redeem_html) .
+                '<br><a href="' . $gv_url . '">' . TEXT_GV_NAME . ': ' . $gv_coupon_code . '</a>' .
+                '<br><br>' . trim(EMAIL_GV_LINK_OTHER);
             $html_msg['GV_CODE_NUM'] = $gv_coupon_code;
-            $html_msg['GV_CODE_URL'] = str_replace('\n', '', EMAIL_GV_LINK . '<a href="' . $gv_url . '">' . TEXT_GV_NAME . ': ' . $gv_coupon_code . '</a>');
-            $html_msg['GV_LINK_OTHER'] = EMAIL_GV_LINK_OTHER;
+            $html_msg['GV_CODE_URL'] = '';
+            $html_msg['GV_LINK_OTHER'] = '';
         } else {
+            $html_msg['GV_ANNOUNCE'] = '';
             $html_msg['GV_WORTH'] = '';
             $html_msg['GV_REDEEM'] = '';
             $html_msg['GV_CODE_NUM'] = '';
