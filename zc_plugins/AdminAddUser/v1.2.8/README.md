@@ -26,7 +26,7 @@ Below the CSV upload form are two links, **Print Sign-Up Form** and **Print Sign
 
 The welcome/activation email's HTML version can show a header banner at the top, the same way Zen Cart core's own emails often do (typically a 550 x 110, 72 DPI `images/header.jpg`). This isn't required and nothing is shown if you don't supply one. Use the **E-Mail Header to Import:** field (below the Bulk Upload area) to upload a JPG, PNG, GIF, or WebP image - it's shown at a fixed width so an unusually-sized image won't break the email layout, but its actual dimensions aren't validated - matching Zen Cart's 550 x 110 is a suggestion, not a requirement. Uploading a new image replaces any existing one; the section shows a preview of whichever one is currently active. It only affects the HTML version of the email; plain-text recipients see no difference.
 
-If you'd rather place the file yourself (e.g. via FTP), it can go directly in the plugin's own `email/` folder as `header.jpg`/`.jpeg`/`.png`/`.gif`/`.webp` - see that folder's `README.txt`. Either method ends up in the same place.
+If you'd rather place the file yourself (e.g. via FTP), it can go directly in the plugin's own `email/` folder as `header.jpg`/`.jpeg`/`.png`/`.gif`/`.webp` - see that folder's `README.txt`. Either method ends up in the same place. The image is carried over when you upgrade the plugin to a new version.
 
 ### Resend the Activation E-Mail
 
@@ -62,7 +62,7 @@ Every customer added through this plugin - one-by-one or via CSV - starts out **
 
 Clicking the link activates the account immediately (fully authorized, same as any other approved customer) and sends the customer straight to your storefront's own login page, with that same summary shown as a one-time notice. From there it's a completely standard Zen Cart login - the customer signs in with the password from their email, using your store's own, unmodified login/account/address-book pages for everything else (address, phone corrections, gender, date of birth, company, and so on, per whatever your store's own **Configuration** requires). Apart from the notices described below, this plugin adds nothing of its own to that part of the experience and needs no catalog page template to make it work - it's Zen Cart doing what it already does for every other customer.
 
-Since this plugin never collects an address up front, the customer's first sign-in takes them to Zen Cart's own Add Address page with the message "Your account has no address on file. Please add your address to continue." The address they enter replaces the blank placeholder and becomes their primary address, and an activated customer then goes on to the page they were heading for. A customer who leaves that page without adding an address is brought back by Zen Cart's own address check, with its own warning about the still-blank address; the download's `warning.png` is a screenshot of that warning.
+Since this plugin never collects an address up front, the customer's first sign-in takes them to Zen Cart's own Add Address page with the message "Your account has no address on file. Please add your address to continue." The address they enter replaces the blank placeholder and becomes their primary address, and an activated customer then goes on to the page they were heading for. A customer who leaves that page without adding an address is brought back to it until they do.
 
 A customer who was given a wholesale level also sees core's own built-in wholesale pricing notice once they're browsing (screenshot: `warning_wholesale.png`), and once they've updated their address, their account reflects wholesale pricing normally from then on, the same as any other wholesale customer (screenshot: `address_updated_wholesale.png`).
 
@@ -96,7 +96,6 @@ This plugin also includes the following files that are not part of the installed
 - `/CHANGELOG.md`: The version history.
 - `/LICENSE`: Contains the GPL v2 license associated with this plugin.
 - `/screenshot.png`: This file has a screenshot of the *Customers->Add Customer(s)* admin screen.
-- `/warning.png`: Screenshot of core's own address warning, seen by a customer who leaves the Add Address page without adding an address - see "How Activation Works" above.
 - `/warning_wholesale.png`: Screenshot of core's own wholesale pricing notice, seen by a wholesale customer - see "How Activation Works" above.
 - `/address_updated_wholesale.png`: Screenshot of a wholesale customer's account after they've updated their address - see "How Activation Works" above.
 
@@ -117,9 +116,11 @@ This plugin is free. If it has saved you time or money, a donation is always wel
 
 ## Changelog
 
-See `CHANGELOG.md`. Version 1.2.8 puts the activation link in the HTML version of the welcome e-mail, where it was missing, and tells a customer who signs in before activating why they can't buy, with a button that sends a new activation link. Version 1.2.7 refuses an over-long entry with a clear message instead of letting the database cut it short. Version 1.2.6 replaces readme.html with this guide, opened from the ReadMe button in Plugin Manager.
+See `CHANGELOG.md`. Version 1.2.8 puts the activation link in the HTML version of the welcome e-mail, where it was missing, tells a customer who signs in before activating why they can't buy, with a button that sends a new activation link, keeps the welcome e-mail's header image across upgrades, and stops the PHP log entries earlier versions caused. Version 1.2.7 refuses an over-long entry with a clear message instead of letting the database cut it short. Version 1.2.6 replaces readme.html with this guide, opened from the ReadMe button in Plugin Manager.
 
 ## License
 
 Admin Add Customer is free software under the GNU General Public License, version 2 (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html); the full text is in `LICENSE`. Copyright © 2026 myZenCartZone.com (dbltoe).
+
+Admin Add Customer grew out of Add Customers from Admin by lat9 (Vinos de Frutas Tropicales), which built on the earlier add-on of that name by Rick Riehle, PRO-Webs and Garden.
 

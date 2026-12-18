@@ -44,10 +44,28 @@ Released 2026-12-17.
   heading for (checkout, for example). Activating now clears the Zen Cart flag
   that caused it, and an account activated with an earlier version is
   corrected the next time it happens.
+- BUGFIX: Every sign-in by a customer added from the admin, until they entered
+  an address, wrote "Undefined array key" warnings to the store's logs. The
+  empty placeholder address each new account starts with now carries the
+  store's own country, which is what Zen Cart needs to read it cleanly.
+  Upgrading corrects the placeholders of accounts already made. A customer
+  with no address yet is still kept at the Add Address page until they enter
+  one; the plugin now does that itself.
+- BUGFIX: The welcome e-mail's header image was lost when the plugin was
+  upgraded, because it is kept inside the plugin's version folder. Upgrading
+  now brings it over from the previous version. If you lost yours in an
+  earlier upgrade, upload it again once.
+- BUGFIX: On PHP 8.1 and later, every CSV upload wrote
+  "auto_detect_line_endings is deprecated" to the store's logs. The upload no
+  longer uses that setting, and still reads files with Windows, Unix or old
+  Mac line endings.
 - All three e-mails this plugin sends (the welcome e-mail, the store's copy of
   it, and the new-link e-mail) now have Preview Email definitions, so a store
   running Preview Email can see them under Tools > Preview Email. The text
   version of the welcome e-mail is unchanged, word for word.
+- The guide credits the earlier Add Customers from Admin plugin this one grew
+  out of, and no longer shows the screenshot of a Zen Cart address warning
+  that customers don't see any more.
 - Nothing changes in how accounts are approved: an account stays pending until
   an activation link is opened. There are no new settings and no changes to
   the database tables.

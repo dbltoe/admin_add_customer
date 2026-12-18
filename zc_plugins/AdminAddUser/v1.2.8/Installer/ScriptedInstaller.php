@@ -53,7 +53,77 @@ class ScriptedInstaller extends ScriptedInstallBase
             $this->executeInstallerSql($sql);
         }
 
+        $this->aacRepairPlaceholderAddresses();
+        $this->aacCarryHeaderImageForward();
         $this->aacRefreshPluginDescription();
+    }
+
+    // -----
+    // Give the placeholder addresses this plugin wrote the store's own country (v1.2.8).
+    //
+    // Through v1.2.7 every account was created with a placeholder address whose country was
+    // 0, and core logged "Undefined array key" warnings whenever such a customer signed in.
+    // New accounts get the store's country; this brings the ones already made into line. A
+    // placeholder is recognized by its shape - no country, no street, no city, no postcode -
+    // which no real address has. Nothing else about the row, or the customer, is touched.
+    //
+    protected function aacRepairPlaceholderAddresses()
+    {
+        $country = defined('STORE_COUNTRY') ? (int)STORE_COUNTRY : 0;
+        if ($country <= 0 || !defined('TABLE_ADDRESS_BOOK')) {
+            return;
+        }
+        $this->executeInstallerSql(
+            "UPDATE " . TABLE_ADDRESS_BOOK . "
+                SET entry_country_id = " . $country . "
+              WHERE entry_country_id = 0
+                AND entry_street_address = ''
+                AND entry_city = ''
+                AND entry_postcode = ''"
+        );
+    }
+
+    // -----
+    // Bring the welcome e-mail's header image over from the previous version's folder
+    // (v1.2.8).
+    //
+    // The image lives in this plugin's own email/ folder, and every version has its own
+    // folder, so an upgrade used to leave the image behind and the welcome e-mail quietly
+    // went back to having none. Copies the first header.* found in a sibling version folder,
+    // newest first, unless this version already has one. Never fails the install: a copy
+    // that can't be made just leaves things as they were before this existed.
+    //
+    protected function aacCarryHeaderImageForward()
+    {
+        $extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+        $here = dirname(__DIR__);
+        $target = $here . '/email/';
+        if (!is_dir($target) || !is_writable($target)) {
+            return;
+        }
+        foreach ($extensions as $extension) {
+            if (is_file($target . 'header.' . $extension)) {
+                return;
+            }
+        }
+
+        $siblings = @scandir(dirname($here));
+        if (!is_array($siblings)) {
+            return;
+        }
+        usort($siblings, 'version_compare');
+        foreach (array_reverse($siblings) as $sibling) {
+            if ($sibling === '.' || $sibling === '..' || $sibling === basename($here)) {
+                continue;
+            }
+            foreach ($extensions as $extension) {
+                $source = dirname($here) . '/' . $sibling . '/email/header.' . $extension;
+                if (is_file($source) && @getimagesize($source) !== false) {
+                    @copy($source, $target . 'header.' . $extension);
+                    return;
+                }
+            }
+        }
     }
 
     // -----

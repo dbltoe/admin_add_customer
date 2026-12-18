@@ -2,19 +2,23 @@
 /**
  * Admin Add Customer -- address gate for customers added from the admin.
  *
- * The plugin creates each account with a placeholder address-book row (blank
- * street, country 0), because customers_default_address_id has to point at a
- * real row, and the customer enters their own address after activating. Core's
- * init_header.php (v1.5.8 through v3.0.0) checks a logged-in customer's
- * addresses on every page and sends one with an unknown country to edit it,
- * saying: Sorry, but we no longer accept billing or shipping addresses in "".
- * That is the new customer's first page after signing in.
+ * The plugin creates each account with a placeholder address-book row with a
+ * blank street, because customers_default_address_id has to point at a real
+ * row, and the customer enters their own address after activating. Since
+ * v1.2.8 the placeholder carries the store's own country (it was 0 before),
+ * so core has a row to read and no longer logs "Undefined array key" warnings
+ * at every sign-in. A blank street is what marks a placeholder.
  *
- * This observer gives them a clearer first step:
+ * This observer asks the customer for a real address:
  *
  *   NOTIFY_LOGIN_SUCCESS     A customer with no usable address is sent to add
- *                            one, with a message that says so, before core's
- *                            check runs on the next page.
+ *                            one, with a message that says so.
+ *   every later page         A customer who signed in with no usable address
+ *                            and wandered off without adding one is brought
+ *                            back to the Add Address page. Through v1.2.7 core
+ *                            did this by itself, because the placeholder's
+ *                            country did not exist; now that it does, the
+ *                            plugin has to.
  *   NOTIFY_MODULE_ADDRESS_BOOK_ADDED_ADDRESS_BOOK_RECORD
  *                            Their first real address replaces the
  *                            placeholder and becomes the primary address, and
@@ -46,12 +50,72 @@ class zcObserverAacAddressGate extends base
     /** Where to send the customer once they have added an address; shared with Social Contact Footer. */
     public const RETURN_KEY = 'dbltoe_address_gate_return';
 
+    /** Set at sign-in while the customer has no usable address; cleared when they add one. */
+    public const NEEDED_KEY = 'aac_address_gate_needed';
+
     public function __construct()
     {
         $this->attach($this, [
             'NOTIFY_LOGIN_SUCCESS',
             'NOTIFY_MODULE_ADDRESS_BOOK_ADDED_ADDRESS_BOOK_RECORD',
         ]);
+
+        // Observers are created on every storefront page, one step before core's own header
+        // checks, so this is where a customer who still owes an address is held.
+        $this->holdForAddress();
+    }
+
+    /**
+     * Bring a customer who signed in with no usable address, and has not added
+     * one since, back to the Add Address page.
+     *
+     * The session flag is read first, so this costs one array lookup for every
+     * visitor it does not concern. The address form itself, signing in and out,
+     * and any POST (a form already on its way, the pending notice's button) are
+     * left alone, as is anything that is not an ordinary page.
+     */
+    protected function holdForAddress()
+    {
+        if (empty($_SESSION[self::NEEDED_KEY])) {
+            return;
+        }
+        if (empty($_SESSION['customer_id'])) {
+            unset($_SESSION[self::NEEDED_KEY]);
+            return;
+        }
+
+        $page = isset($_GET['main_page']) ? (string)$_GET['main_page'] : '';
+        $open = [
+            defined('FILENAME_ADDRESS_BOOK_PROCESS') ? FILENAME_ADDRESS_BOOK_PROCESS : 'address_book_process',
+            defined('FILENAME_LOGOFF') ? FILENAME_LOGOFF : 'logoff',
+            defined('FILENAME_LOGIN') ? FILENAME_LOGIN : 'login',
+        ];
+        $method = isset($_SERVER['REQUEST_METHOD']) ? (string)$_SERVER['REQUEST_METHOD'] : 'GET';
+        if (in_array($page, $open, true) || $method === 'POST') {
+            return;
+        }
+        // An ajax call or similar has no page to send anywhere.
+        $script = isset($_SERVER['SCRIPT_NAME']) ? basename((string)$_SERVER['SCRIPT_NAME']) : '';
+        if (!defined('FILENAME_ADDRESS_BOOK_PROCESS') || $script !== 'index.php') {
+            return;
+        }
+
+        $customer_id = $this->customerId();
+        if ($customer_id === 0) {
+            return;
+        }
+        $state = $this->addressState($customer_id);
+        if ($state['default_usable']) {
+            unset($_SESSION[self::NEEDED_KEY]);
+            return;
+        }
+        if (!empty($state['usable'])) {
+            $this->makePrimary($customer_id, $state['usable'][0]);
+            unset($_SESSION[self::NEEDED_KEY]);
+            return;
+        }
+
+        $this->sendToAddAddress();
     }
 
     public function updateNotifyLoginSuccess($class, $eventID, $param1 = null)
@@ -59,9 +123,9 @@ class zcObserverAacAddressGate extends base
         if (!empty($_SESSION['customers_authorization'])) {
             // An account awaiting the store's own approval goes where core sends it. One of
             // this plugin's own accounts that has not opened its activation link yet (v1.2.8)
-            // is gated like any other, so its first page is "add your address" and not core's
-            // "we no longer accept ... addresses" - but it is not sent on to the page it was
-            // heading for afterwards, since that may be one a pending account can't use.
+            // is gated like any other, so its first page is "add your address" - but it is not
+            // sent on to the page it was heading for afterwards, since that may be one a
+            // pending account can't use.
             if ($this->isOwnPendingAccount()) {
                 $this->gate(null);
             }
@@ -111,6 +175,7 @@ class zcObserverAacAddressGate extends base
             return;
         }
         $this->makePrimary($customer_id, $address_id);
+        unset($_SESSION[self::NEEDED_KEY]);
 
         if (!empty($_SESSION[self::RETURN_KEY])) {
             $page = (string)$_SESSION[self::RETURN_KEY];
@@ -134,18 +199,29 @@ class zcObserverAacAddressGate extends base
 
         $state = $this->addressState($customer_id);
         if ($state['default_usable']) {
+            unset($_SESSION[self::NEEDED_KEY]);
             return;
         }
         if (!empty($state['usable'])) {
             $this->makePrimary($customer_id, $state['usable'][0]);
+            unset($_SESSION[self::NEEDED_KEY]);
             return;
         }
 
+        $_SESSION[self::NEEDED_KEY] = true;
         if ($return !== null && $return !== '') {
             $_SESSION[self::RETURN_KEY] = $return;
         } else {
             unset($_SESSION[self::RETURN_KEY]);
         }
+        $this->sendToAddAddress();
+    }
+
+    /**
+     * To the Add Address page, with the message that says why.
+     */
+    protected function sendToAddAddress()
+    {
         $GLOBALS['messageStack']->add_session(
             'addressbook',
             defined('AAC_ADDRESS_GATE_NEEDED') ? AAC_ADDRESS_GATE_NEEDED : 'Your account has no address on file. Please add your address to continue.',
@@ -169,8 +245,8 @@ class zcObserverAacAddressGate extends base
     }
 
     /**
-     * The customer's usable address ids (those core can read: the country
-     * exists) and whether the stored primary is one of them. Read past the
+     * The customer's usable address ids (those with a street, in a country
+     * that exists) and whether the stored primary is one of them. Read past the
      * storefront query cache, since this request may just have written them.
      *
      * @return array{usable: int[], default_usable: bool}
@@ -185,6 +261,7 @@ class zcObserverAacAddressGate extends base
                FROM " . TABLE_ADDRESS_BOOK . " ab
                     INNER JOIN " . TABLE_COUNTRIES . " c ON c.countries_id = ab.entry_country_id
               WHERE ab.customers_id = " . (int)$customer_id . "
+                AND ab.entry_street_address <> ''
               ORDER BY ab.address_book_id",
             null, false, 0, true
         );
@@ -229,13 +306,12 @@ class zcObserverAacAddressGate extends base
               WHERE customers_id = " . (int)$customer_id
         );
 
-        // The placeholder this plugin (or Social Contact Footer) wrote: no street, no country.
+        // The placeholder this plugin (or Social Contact Footer) wrote: no street.
         $placeholders = [];
         $rows = $db->Execute(
             "SELECT address_book_id
                FROM " . TABLE_ADDRESS_BOOK . "
               WHERE customers_id = " . (int)$customer_id . "
-                AND entry_country_id = 0
                 AND entry_street_address = ''",
             null, false, 0, true
         );

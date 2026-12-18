@@ -169,8 +169,18 @@ class addCustomers extends base
                     $errors[] = ERROR_CANT_MOVE_FILE;
                 } else {
                     chmod($filepath, 0775);
-                    ini_set('auto_detect_line_endings', true);
-                    $lines = file($filepath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+                    // -----
+                    // The file is split on any line ending (Windows, Unix, or the lone
+                    // carriage returns an old Mac export uses). Through v1.2.7 this relied on
+                    // PHP's auto_detect_line_endings setting, which PHP 8.1 deprecated: every
+                    // upload wrote "auto_detect_line_endings is deprecated" to the logs.
+                    //
+                    $lines = [];
+                    foreach ((array)file($filepath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $read) {
+                        foreach (preg_split('/\r\n|\r|\n/', (string)$read, -1, PREG_SPLIT_NO_EMPTY) as $part) {
+                            $lines[] = $part;
+                        }
+                    }
 
                     $valid_headers = self::CSV_HEADERS;
 
@@ -618,6 +628,15 @@ class addCustomers extends base
         // 'country_id'"/"'zone_id'" warnings trying to look up zone/country info for an address
         // row missing a real zone_id value.
         //
+        // -----
+        // The placeholder carries the STORE'S OWN COUNTRY (v1.2.8; it was 0 before). Core
+        // reads a customer's primary address through an INNER JOIN on the countries table, so
+        // with country 0 it found no row at all and logged those same "Undefined array key"
+        // warnings at every sign-in until the customer added an address. A country that
+        // exists gives core a row to read. The street stays blank, and a blank street is how
+        // the address gate (catalog observer auto.aac_address_gate.php) recognizes a
+        // placeholder and asks the customer for a real address.
+        //
         $sql_data_array = [
            'customers_id'         => $customer_id,
            'entry_firstname'      => $customers_firstname,
@@ -625,7 +644,7 @@ class addCustomers extends base
            'entry_street_address' => '',
            'entry_postcode'       => '',
            'entry_city'           => '',
-           'entry_country_id'     => 0,
+           'entry_country_id'     => (int)(defined('STORE_COUNTRY') ? STORE_COUNTRY : 0),
            'entry_zone_id'        => '0',
            'entry_state'          => '',
        ];

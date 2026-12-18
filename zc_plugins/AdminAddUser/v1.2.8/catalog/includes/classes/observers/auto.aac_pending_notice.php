@@ -20,13 +20,13 @@
  * opened; the password is never touched.
  *
  * The work is done in the constructor, on purpose. Core creates the observers
- * (init_observers, step 175) immediately before init_header (step 180), whose
- * address check redirects a customer with the plugin's placeholder address
- * away from every page but the address form. Only here can the button's POST
- * be answered for that customer, and a notice added here is still in place on
- * whichever page core ends up showing. The notice is added to the page being
- * built, never to the session, because a message carried in the session is
- * lost when core redirects twice in a row.
+ * (init_observers, step 175) on every storefront page, before the page's own
+ * code runs, and the address gate (auto.aac_address_gate.php) holds a customer
+ * who has no address yet at the address form. Answering the button's POST
+ * here works for that customer too (the gate lets a POST through), and a
+ * notice added here is still in place on whichever page ends up being shown.
+ * The notice is added to the page being built, never to the session, because a
+ * message carried in the session is lost when there are two redirects in a row.
  *
  * One repair rides along. An account activated with v1.2.7 or earlier still
  * carries activation_required = 1 on Zen Cart v2.2+, which makes core's login
