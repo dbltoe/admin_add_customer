@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.9
+
+Released 2026-12-18.
+
+- BUGFIX: In the HTML version of the welcome e-mail, three sentences ran together as one paragraph: "Your login ID is the e-mail address at which you received this message.", "Your new password is:" and "With your account, you can now take part in the various services we have to offer you." Each now starts on a line of its own, with a blank line between them, as in the text version. The store's copy of the welcome e-mail is corrected the same way.
+- Nothing else changes: no settings, no database changes, and the text version of the welcome e-mail is the same, word for word.
+
+Upgrading: put the v1.2.9 folder beside the old one and click **Upgrade** in Plugin Manager. Your customers and settings are untouched.
+
 ## v1.2.8
 
 Released 2026-12-17.
