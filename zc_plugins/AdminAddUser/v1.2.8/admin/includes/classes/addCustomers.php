@@ -956,7 +956,15 @@ class addCustomers extends base
         //
         $email_text .= "\n\n" . EMAIL_TEXT_1 . (($customers_password !== false) ? sprintf(EMAIL_TEXT_2, $customers_password) : '') . EMAIL_TEXT_3 . EMAIL_CONTACT . EMAIL_GV_CLOSURE;
 
-        $html_msg['EMAIL_MESSAGE_HTML'] = $message_lead_html . str_replace('\n', '', EMAIL_TEXT_1 . (($customers_password !== false) ? sprintf(EMAIL_TEXT_2, $customers_password) : '') . EMAIL_TEXT_3);
+        // -----
+        // In the text version, line breaks end the login-ID sentence and the password sentence.
+        // HTML ignores line breaks, so through v1.2.8 the HTML version ran those two sentences
+        // and the one after them together as one paragraph. They get real breaks here. The
+        // rest (EMAIL_TEXT_3) is left alone: it's HTML already, and its list items start
+        // lines of their own.
+        //
+        $sign_in_html = EMAIL_TEXT_1 . (($customers_password !== false) ? sprintf(EMAIL_TEXT_2, $customers_password) : '');
+        $html_msg['EMAIL_MESSAGE_HTML'] = $message_lead_html . self::welcomeHtmlBreaks($sign_in_html) . str_replace('\n', '', EMAIL_TEXT_3);
         $html_msg['EMAIL_CONTACT_OWNER'] = str_replace('\n', '', EMAIL_CONTACT);
         $html_msg['EMAIL_CLOSURE'] = nl2br(EMAIL_GV_CLOSURE);
 
@@ -965,6 +973,19 @@ class addCustomers extends base
         $html_msg['EMAIL_DISCLAIMER'] = sprintf(EMAIL_DISCLAIMER_NEW_CUSTOMER, '<a href="mailto:' . STORE_OWNER_EMAIL_ADDRESS . '">'. STORE_OWNER_EMAIL_ADDRESS .' </a>');
 
         return ['subject' => EMAIL_SUBJECT, 'text' => $email_text, 'block' => $html_msg];
+    }
+
+    // -----
+    // Line breaks in a piece of the welcome text, said the way HTML needs them. A language
+    // file that already marks its own breaks or paragraphs is left as it is.
+    //
+    protected static function welcomeHtmlBreaks($text)
+    {
+        $text = (string)$text;
+        if (preg_match('/<(br|p)\b/i', $text)) {
+            return $text;
+        }
+        return nl2br($text, false);
     }
 
     // -----
