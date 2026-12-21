@@ -39,7 +39,7 @@ $aacLinks =
     . '</div>';
 
 return [
-    'pluginVersion' => 'v1.2.9',
+    'pluginVersion' => 'v1.3.0',
     'pluginName' => 'Admin Add Customer',
     'pluginDescription' => 'Lets a store admin capture minimal customer details (name and email; phone is optional) one-by-one or via CSV bulk upload - e.g. at a public event - optionally assigning a pricing group and/or a wholesale level. Each new customer is emailed an activation link; their account stays pending until they click it and complete their own registration, including their address.' . $aacLinks,
     'pluginAuthor' => 'myZenCartZone.com (dbltoe)',
@@ -51,7 +51,7 @@ return [
     // (customers_whole/Wholesale Pricing) or its own self-contained schema, so it's listed
     // as compatible across that whole range.
     //
-    'zcVersions' => ['v2.0.0', 'v2.1.0', 'v2.2.0', 'v2.2.1', 'v2.2.2', 'v2.3.0', 'v3.0.0'],
+    'zcVersions' => ['v2.0.0', 'v2.0.1', 'v2.0.2', 'v2.1.0', 'v2.1.1', 'v2.2.0', 'v2.2.1', 'v2.2.2', 'v2.2.3', 'v2.3.0', 'v3.0.0'],
     'changelog' => 'changelog.txt',
     'github_repo' => $aacGithubUrl,
     'pluginGroups' => [],

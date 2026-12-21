@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.3.0
+
+Released 2026-12-20.
+
+- BUGFIX: With Zen Cart's New Signup Gift Voucher Amount above zero, the HTML version of the welcome e-mail said nothing about the gift certificate the new customer had just been given: no amount, no redemption code and no link to redeem it. The text version had all of it. The HTML version now shows the amount, the code and the redeem link, followed by the same closing line as the text version. The store's copy of the welcome e-mail is corrected the same way. If you added $GV_CODE_URL or $GV_LINK_OTHER to your own welcome template, they are now empty and can be removed; the lines appear in the gift-certificate block itself.
+- Tested on Zen Cart 2.0.2, 2.1.1 and 2.2.3, which are now in the manifest's list of supported versions.
+- Nothing else changes: no settings, no database changes, and the text version of the welcome e-mail is the same, word for word.
+
+Upgrading: put the v1.3.0 folder beside the old one and click **Upgrade** in Plugin Manager. Your customers and settings are untouched.
+
 ## v1.2.9
 
 Released 2026-12-18.
